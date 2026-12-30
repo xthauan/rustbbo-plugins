@@ -1,0 +1,68 @@
+[package]
+name = "thoolbox"
+version = "1.0.0"
+edition = "2024"
+authors = ["Thauan"]
+publish = false
+
+[package.metadata.plugin]
+icon = "icon.png"
+category = "tools"
+name = { en = "THoolbox" }
+description = { en = "A box of small tools for the hotel. For now: your avatar shows a skull bubble with the name of who enters the room", es = "Una caja de pequeñas herramientas para el hotel. Por ahora: tu avatar muestra una burbuja de calavera con el nombre de quien entra en la sala", pt = "Uma caixa de pequenas ferramentas para o hotel. Por enquanto: o seu avatar mostra um balão de caveira com o nome de quem entra no quarto", de = "Eine Kiste kleiner Werkzeuge fürs Hotel. Vorerst: Dein Avatar zeigt eine Totenkopf-Blase mit dem Namen von dem, der den Raum betritt", fr = "Une boîte de petits outils pour l'hôtel. Pour l'instant : ton avatar affiche une bulle tête de mort avec le nom de qui entre dans l'appart", it = "Una scatola di piccoli strumenti per l'hotel. Per ora: il tuo avatar mostra un fumetto con il teschio e il nome di chi entra nella stanza", nl = "Een doos kleine hulpmiddelen voor het hotel. Voor nu: je avatar toont een doodshoofdballon met de naam van wie de kamer binnenkomt", fi = "Laatikko pieniä työkaluja hotelliin. Toistaiseksi: hahmosi näyttää pääkallokuplan, jossa on huoneeseen tulijan nimi", tr = "Otel için küçük araçlar kutusu. Şimdilik: odaya giren kişinin adını avatarın kuru kafa balonuyla gösterir" }
+
+[package.metadata.plugin.details]
+en = """
+Write :thoolbox or press its icon to open it. Each tool has its own tab.
+- Arrivals: when somebody enters the room, your avatar shows a bubble with their name, with a skull at first. Choose the bubble and the message; {name} is the name of who enters.
+Only you see the bubbles: nothing is sent to the hotel."""
+es = """
+Escribe :thoolbox o pulsa su icono para abrirlo. Cada herramienta tiene su pestaña.
+- Llegadas: cuando alguien entra en la sala, tu avatar muestra una burbuja con su nombre, con una calavera al principio. Elige la burbuja y el mensaje; {name} es el nombre de quien entra.
+Solo tú ves las burbujas: no se envía nada al hotel."""
+pt = """
+Escreva :thoolbox ou clique no ícone para abrir. Cada ferramenta tem a sua aba.
+- Chegadas: quando alguém entra no quarto, o seu avatar mostra um balão com o nome dela, com uma caveira no começo. Escolha o balão e a mensagem; {name} é o nome de quem entra.
+Só você vê os balões: nada é enviado ao hotel."""
+de = """
+Schreib :thoolbox oder drück sein Symbol, um es zu öffnen. Jedes Werkzeug hat seinen eigenen Tab.
+- Ankünfte: Wenn jemand den Raum betritt, zeigt dein Avatar eine Blase mit dem Namen, anfangs mit einem Totenkopf. Wähle die Blase und die Nachricht; {name} ist der Name von dem, der eintritt.
+Nur du siehst die Blasen: Nichts wird ans Hotel gesendet."""
+fr = """
+Écris :thoolbox ou clique sur son icône pour l'ouvrir. Chaque outil a son onglet.
+- Arrivées : quand quelqu'un entre dans l'appart, ton avatar affiche une bulle avec son nom, avec une tête de mort au départ. Choisis la bulle et le message ; {name} est le nom de qui entre.
+Toi seul vois les bulles : rien n'est envoyé à l'hôtel."""
+it = """
+Scrivi :thoolbox o premi la sua icona per aprirlo. Ogni strumento ha la sua scheda.
+- Arrivi: quando qualcuno entra nella stanza, il tuo avatar mostra un fumetto con il suo nome, all'inizio con un teschio. Scegli il fumetto e il messaggio; {name} è il nome di chi entra.
+Solo tu vedi i fumetti: niente viene inviato all'hotel."""
+nl = """
+Typ :thoolbox of klik op het pictogram om het te openen. Elk hulpmiddel heeft een eigen tabblad.
+- Aankomsten: als iemand de kamer binnenkomt, toont je avatar een ballon met de naam, eerst met een doodshoofd. Kies de ballon en het bericht; {name} is de naam van wie binnenkomt.
+Alleen jij ziet de ballonnen: er wordt niets naar het hotel gestuurd."""
+fi = """
+Kirjoita :thoolbox tai paina sen kuvaketta avataksesi sen. Jokaisella työkalulla on oma välilehtensä.
+- Saapujat: kun joku tulee huoneeseen, hahmosi näyttää kuplan, jossa on hänen nimensä, aluksi pääkallolla. Valitse kupla ja viesti; {name} on tulijan nimi.
+Vain sinä näet kuplat: hotelliin ei lähetetä mitään."""
+tr = """
+Açmak için :thoolbox yaz ya da simgesine bas. Her aracın kendi sekmesi var.
+- Gelenler: biri odaya girdiğinde avatarın, başta kuru kafalı, adının yazdığı bir balon gösterir. Balonu ve mesajı seç; {name} giren kişinin adıdır.
+Balonları sadece sen görürsün: otele hiçbir şey gönderilmez."""
+
+[package.metadata.plugin.permissions]
+users = { en = "To know who enters the room", es = "Para saber quién entra en la sala", pt = "Para saber quem entra no quarto", de = "Um zu wissen, wer den Raum betritt", fr = "Pour savoir qui entre dans l'appart", it = "Per sapere chi entra nella stanza", nl = "Om te weten wie de kamer binnenkomt", fi = "Jotta tiedetään, kuka tulee huoneeseen", tr = "Odaya kimin girdiğini bilmek için" }
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+plugins = { git = "https://github.com/michyaraque/rustbbo" }
+
+[workspace]
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
