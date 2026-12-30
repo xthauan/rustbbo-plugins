@@ -197,7 +197,7 @@ fn every_tool_has_its_tab() {
     let ct = CommandInfo { name: "ct".into(), description: "Clicks through people.".into(), plugin: Some(about::ID.into()) };
     let other = CommandInfo { name: "hplus".into(), description: String::new(), plugin: Some("hplus".into()) };
     client.when(|| Chat.commands(), vec![ct, other]);
-    for tab in [GENERAL, HIDE, ARRIVALS, CHAT, ROOM, FRIENDS, INVENTORY, WARDROBE, COMMANDS, ABOUT] {
+    for tab in [GENERAL, HIDE, ARRIVALS, CHAT, ROOM, FRIENDS, INVENTORY, WARDROBE, GAME_DATA, COMMANDS, ABOUT] {
         client.open(Thoolbox::PANEL).tab(tab);
     }
     assert!(client.open(Thoolbox::PANEL).tab(ABOUT).shows("xabbo on GitHub"));
@@ -315,4 +315,60 @@ fn looks_are_kept_and_worn_again() {
     client.open(Thoolbox::PANEL).tab(WARDROBE).write("Name", "Party").click("Keep my look");
     client.open(Thoolbox::PANEL).tab(WARDROBE).click("Wear");
     assert!(client.did(|| Me.wear(&look)), "{:?}", client.done());
+}
+
+fn changed_hand(client: &mut Client<Thoolbox>, user: &User, item: Option<u32>) {
+    let item = item.map(|number| HandItem { number, name: String::new() });
+    client.happens(HandItemChange { user: user.clone(), item });
+}
+
+#[test]
+fn a_hand_item_goes_back_to_who_gave_it() {
+    let mut client = Client::with(Thoolbox::default());
+    let pip = client.is_here("Pip");
+    let me = client.me();
+    client.open(Thoolbox::PANEL).tab(GENERAL).pick("When I am given one", "Give it back");
+    changed_hand(&mut client, &pip, Some(7));
+    changed_hand(&mut client, &pip, None);
+    changed_hand(&mut client, &me, Some(7));
+    assert!(client.did(|| Avatar.give_hand_item(pip.index)), "{:?}", client.done());
+}
+
+#[test]
+fn a_respect_says_who_gave_it() {
+    let mut client = Client::with(Thoolbox::default());
+    let (pip, bob) = (client.is_here("Pip"), client.is_here("Bob"));
+    client.happens(Expressed { user: pip, expression: Expression::ThumbUp });
+    client.happens(Respected { user: bob, total: 12 });
+    assert!(client.did(|| Bubble::NoticeUp.notice("Bob was respected by Pip (12)")), "{:?}", client.done());
+}
+
+#[test]
+fn my_room_is_locked_with_a_password() {
+    let mut client = Client::with(Thoolbox::default());
+    let room = RoomInfo { id: 5, name: "Home".to_owned(), rights: RoomRights::Owner, ..RoomInfo::default() };
+    client.when(|| Room.info(), Some(room));
+    client.command(":lock secret");
+    assert!(client.did(|| MyRoom.ask_settings()));
+    let settings = RoomSettings {
+        room: 5,
+        name: "Home".to_owned(),
+        description: String::new(),
+        tags: Vec::new(),
+        door: Door::Open,
+        password: None,
+        most_users: 25,
+        trading: Trading::Nobody,
+        allows_pets: false,
+        allows_pets_to_eat: false,
+        mutes_pets: false,
+        allows_walking_through: false,
+        hides_walls: false,
+        who_can_mute: WhoCan::Owner,
+        who_can_kick: WhoCan::Owner,
+        who_can_ban: WhoCan::Owner,
+    };
+    client.happens(settings.clone());
+    let locked = RoomSettings { door: Door::Password, password: Some("secret".to_owned()), ..settings };
+    assert!(client.did(|| MyRoom.save(&locked)), "{:?}", client.done());
 }

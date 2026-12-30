@@ -1,8 +1,11 @@
+use std::collections::BTreeMap;
+
 use plugins::prelude::*;
 
 use crate::feedback::tell;
 
 const MOST_MINUTES: u32 = 30_000;
+const HANDED_WITHIN: Duration = Duration::from_secs(2);
 const SIDES: [(&str, Direction); 8] = [
     ("n", Direction::North),
     ("ne", Direction::NorthEast),
@@ -29,6 +32,17 @@ pub enum ClickAction {
     BanForEver,
 }
 
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Choice)]
+pub enum HandItemAnswer {
+    #[default]
+    #[label("Keep it")]
+    Keep,
+    #[label("Drop it")]
+    Drop,
+    #[label("Give it back")]
+    GiveBack,
+}
+
 #[part]
 pub struct General {
     stays_still: bool,
@@ -44,7 +58,24 @@ pub struct General {
     spares_friends: bool,
     blocks_using_furni: bool,
     tells_about_furni: bool,
-    drops_hand_items: bool,
+    hand_item: HandItemAnswer,
+    #[skip]
+    lost: Option<Handed>,
+    #[skip]
+    received: Option<Handed>,
+    #[skip]
+    carried: BTreeMap<i32, u32>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Handed {
+    index: i32,
+    item: u32,
+    at: Duration,
+}
+
+fn is_recent(handed: &Handed, now: Duration) -> bool {
+    now.saturating_sub(handed.at) <= HANDED_WITHIN
 }
 
 pub fn side_named(name: &str) -> Option<Direction> {
@@ -80,6 +111,14 @@ impl General {
         tell(done);
     }
 
+    fn give_back(&mut self, now: Duration) {
+        let (Some(lost), Some(received)) = (self.lost, self.received) else { return };
+        if lost.item == received.item && is_recent(&lost, now) && is_recent(&received, now) {
+            (self.lost, self.received) = (None, None);
+            Avatar.give_hand_item(lost.index);
+        }
+    }
+
     fn may_moderate(&self, user: &User) -> bool {
         self.moderates_on_click && !user.is_me && !user.is_staff && !(self.spares_friends && user.is_friend)
     }
@@ -112,7 +151,7 @@ impl General {
             ui.toggle("Ctrl+click a furni to see what it is", &mut self.tells_about_furni);
         });
         ui.group("Hand items", |ui| {
-            ui.toggle("Drop what I am given", &mut self.drops_hand_items);
+            ui.choice("When I am given one", &mut self.hand_item);
         });
     }
 }
@@ -167,8 +206,27 @@ impl Events for General {
     }
 
     fn user_hand_item(&mut self, change: &HandItemChange) {
-        if self.drops_hand_items && change.user.is_me && change.item.is_some() {
-            Me.drop_hand_item();
+        let now = Clock.open_for();
+        let index = change.user.index;
+        if !change.user.is_me {
+            let before = match &change.item {
+                Some(item) => self.carried.insert(index, item.number),
+                None => self.carried.remove(&index),
+            };
+            if let (None, Some(item)) = (&change.item, before) {
+                self.lost = Some(Handed { index, item, at: now });
+                self.give_back(now);
+            }
+            return;
+        }
+        let Some(item) = &change.item else { return };
+        match self.hand_item {
+            HandItemAnswer::Keep => {}
+            HandItemAnswer::Drop => Me.drop_hand_item(),
+            HandItemAnswer::GiveBack => {
+                self.received = Some(Handed { index, item: item.number, at: now });
+                self.give_back(now);
+            }
         }
     }
 }

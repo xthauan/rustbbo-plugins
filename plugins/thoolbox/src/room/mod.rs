@@ -1,3 +1,4 @@
+mod access;
 mod bans;
 mod furni;
 mod users;
@@ -5,6 +6,7 @@ mod visitors;
 
 use plugins::prelude::*;
 
+pub use access::RoomAccess;
 pub use bans::Bans;
 pub use furni::RoomFurni;
 pub use users::RoomUsers;
@@ -23,6 +25,7 @@ pub struct Parts<'a> {
     pub visitors: &'a mut Visitors,
     pub furni: &'a mut RoomFurni,
     pub bans: &'a mut Bans,
+    pub access: &'a mut RoomAccess,
     pub view: &'a mut View,
 }
 
@@ -37,7 +40,7 @@ fn rights(rights: RoomRights) -> String {
     }
 }
 
-fn draw_info(ui: &mut Ui, room: &RoomInfo) {
+fn draw_info(ui: &mut Ui, room: &RoomInfo, access: &mut RoomAccess) {
     ui.title(&room.name);
     ui.text(Hotel.translate(format!("By {}", room.owner)));
     if !room.description.is_empty() {
@@ -58,6 +61,9 @@ fn draw_info(ui: &mut Ui, room: &RoomInfo) {
             Room.reload();
         }
     });
+    if room.is_mine() {
+        access.draw(ui);
+    }
 }
 
 pub fn draw(ui: &mut Ui, parts: Parts<'_>) {
@@ -65,7 +71,7 @@ pub fn draw(ui: &mut Ui, parts: Parts<'_>) {
         ui.text("Enter a room to see it here.");
         return;
     };
-    ui.tab(INFO, |ui| draw_info(ui, &room));
+    ui.tab(INFO, |ui| draw_info(ui, &room, parts.access));
     ui.tab(USERS, |ui| parts.users.draw(ui));
     ui.tab(VISITORS, |ui| parts.visitors.draw(ui));
     ui.tab(FURNI, |ui| parts.furni.draw(ui, parts.view));

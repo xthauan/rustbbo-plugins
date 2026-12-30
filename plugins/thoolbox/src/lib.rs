@@ -2,6 +2,7 @@ mod about;
 mod arrivals;
 mod feedback;
 mod friends;
+mod game_data;
 mod general;
 mod inventory;
 mod pattern;
@@ -14,9 +15,10 @@ use plugins::prelude::*;
 
 use arrivals::Arrivals;
 use friends::FriendList;
+use game_data::GameData;
 use general::General;
 use inventory::InventoryView;
-use room::{Bans, Parts, RoomFurni, RoomUsers, Visitors};
+use room::{Bans, Parts, RoomAccess, RoomFurni, RoomUsers, Visitors};
 use talk::Talk;
 use view::View;
 use wardrobe::Wardrobe;
@@ -29,6 +31,7 @@ const ROOM: &str = "Room";
 const FRIENDS: &str = "Friends";
 const INVENTORY: &str = "Inventory";
 const WARDROBE: &str = "Wardrobe";
+const GAME_DATA: &str = "Game data";
 const COMMANDS: &str = "Commands";
 const ABOUT: &str = "About";
 
@@ -51,11 +54,15 @@ struct Thoolbox {
     #[part]
     bans: Bans,
     #[part]
+    access: RoomAccess,
+    #[part]
     friends: FriendList,
     #[part]
     inventory: InventoryView,
     #[part]
     wardrobe: Wardrobe,
+    #[part]
+    game_data: GameData,
 }
 
 #[actions]
@@ -75,6 +82,7 @@ impl Thoolbox {
                 visitors: &mut self.visitors,
                 furni: &mut self.furni,
                 bans: &mut self.bans,
+                access: &mut self.access,
                 view: &mut self.view,
             };
             room::draw(ui, parts);
@@ -82,6 +90,7 @@ impl Thoolbox {
         ui.tab(FRIENDS, |ui| self.friends.draw(ui));
         ui.tab(INVENTORY, |ui| self.inventory.draw(ui));
         ui.tab(WARDROBE, |ui| self.wardrobe.draw(ui));
+        ui.tab(GAME_DATA, |ui| self.game_data.draw(ui));
         ui.tab(COMMANDS, about::draw_commands);
         ui.tab(ABOUT, about::draw_credits);
     }

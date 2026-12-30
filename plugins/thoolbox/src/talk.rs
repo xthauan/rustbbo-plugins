@@ -6,6 +6,7 @@ use crate::feedback::clock;
 use crate::pattern::matches;
 
 const MOST_LINES: usize = 500;
+const THUMB_WITHIN: Duration = Duration::from_millis(500);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Said {
@@ -40,6 +41,11 @@ pub struct Talk {
     mutes_wired: bool,
     #[default(true)]
     logs_arrivals: bool,
+    #[default(true)]
+    tells_respects: bool,
+    hides_respect_notices: bool,
+    #[skip]
+    thumb: Option<(String, Duration)>,
     #[skip]
     log: VecDeque<LogLine>,
     #[skip]
@@ -75,6 +81,10 @@ impl Talk {
             ui.toggle("Bots", &mut self.mutes_bots);
             ui.toggle("Pets", &mut self.mutes_pets);
             ui.toggle("Wired", &mut self.mutes_wired);
+        });
+        ui.group("Respects", |ui| {
+            ui.toggle("Say who gave respect to whom", &mut self.tells_respects);
+            ui.toggle("Hide the notifications of respects", &mut self.hides_respect_notices);
         });
         ui.group("What was said since you opened the client", |ui| {
             ui.input("Look for", &mut self.typed).placeholder("Name or words");
@@ -136,6 +146,33 @@ impl Events for Talk {
     fn speak(&mut self, speech: &mut Speech) {
         if self.always_shouts && speech.voice == Voice::Say && !speech.is_command() {
             speech.voice = Voice::Shout;
+        }
+    }
+
+    fn user_expressed(&mut self, expressed: &Expressed) {
+        if expressed.expression == Expression::ThumbUp {
+            self.thumb = Some((expressed.user.name.clone(), Clock.open_for()));
+        }
+    }
+
+    fn user_respected(&mut self, respected: &Respected) {
+        if !self.tells_respects {
+            return;
+        }
+        let now = Clock.open_for();
+        let giver = self.thumb.take().filter(|(_, at)| now.saturating_sub(*at) <= THUMB_WITHIN).map(|(name, _)| name);
+        let name = &respected.user.name;
+        let total = respected.total;
+        let said = match giver {
+            Some(giver) => Hotel.translate(format!("{name} was respected by {giver} ({total})")),
+            None => Hotel.translate(format!("{name} was respected ({total})")),
+        };
+        Bubble::NoticeUp.notice(said);
+    }
+
+    fn notification(&mut self, notification: &mut Notification) {
+        if self.hides_respect_notices && notification.kind == NotificationKind::Respect {
+            notification.cancel();
         }
     }
 
